@@ -129,8 +129,7 @@ const recordPurchase = asyncHandler(async (req, res) => {
   );
 });
 
-// POST /api/purchases/self (shopper only — the app's "Self Automated" option
-// for property/car/bike, used when buying without a registered dealer)
+// POST /api/purchases/self (self-service purchase recorded by the account owner)
 const recordSelfPurchase = asyncHandler(async (req, res) => {
   const { category, amount } = req.body;
   const shopper = req.user;

@@ -19,8 +19,8 @@ const recordPurchaseValidator = [
 
 const recordSelfPurchaseValidator = [
   body('category')
-    .isIn(['property', 'car', 'bike'])
-    .withMessage('category must be one of property, car, bike'),
+    .isIn(PURCHASE_CATEGORIES)
+    .withMessage(`category must be one of ${PURCHASE_CATEGORIES.join(', ')}`),
   body('amount').isFloat({ gt: 0 }).withMessage('Amount must be a positive number'),
 ];
 

@@ -2940,7 +2940,7 @@ var require_purchase_validator = __commonJS({
       body("amount").isFloat({ gt: 0 }).withMessage("Amount must be a positive number")
     ];
     var recordSelfPurchaseValidator = [
-      body("category").isIn(["property", "car", "bike"]).withMessage("category must be one of property, car, bike"),
+      body("category").isIn(PURCHASE_CATEGORIES).withMessage(`category must be one of ${PURCHASE_CATEGORIES.join(", ")}`),
       body("amount").isFloat({ gt: 0 }).withMessage("Amount must be a positive number")
     ];
     var purchaseStatsValidator = [
@@ -2994,7 +2994,7 @@ var require_purchase_routes = __commonJS({
     router.post(
       "/self",
       authenticate,
-      authorize("shopper"),
+      authorize("shopper", "shopkeeper", "user"),
       recordSelfPurchaseValidator,
       validate,
       recordSelfPurchase

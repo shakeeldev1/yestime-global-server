@@ -389,19 +389,28 @@ When a purchase completes a token, `tokenCompleted` is `true` and `newToken` con
 
 Errors: `400` if the caller's account has no `businessType` set, if the caller is not registered for the selected category, if the token exists but isn't active (already completed — ask the buyer for their *current* token number), or if the caller's wallet can't cover the company cut (tell them to top up); `404` for an unknown token number; `422` for a missing or unsupported category.
 
-### `POST /purchases/self` 🔒 (shopper only — the app's "Self Automated" option)
+### `POST /purchases/self` 🔒 (shopper, shopkeeper, or legacy user role)
 
-For a shopper buying property/car/bike **without** a registered dealer. The shopper submits it themselves, against their own current active token — no `tokenNumber` needed.
+For Self-Service Saving purchases recorded by the account owner against their
+own current active token — no `tokenNumber` needed. Any purchase category
+accepted by `POST /purchases` is supported, including `petrol_diesel`.
 
 Request body:
 ```json
-{ "category": "car", "amount": 5000 }
+{ "category": "petrol_diesel", "amount": 10000 }
 ```
-`category` must be `"property" | "car" | "bike"` — this endpoint doesn't cover `shop` purchases (those always go through a shopkeeper's `POST /purchases`).
 
-Same mechanics as above, except: the category-based company rate (1% for property/car/bike) is debited from **the shopper's own main wallet** (no dealer involved, so `dealerCommissionAmount` is always `0`), and the resulting purchase has `channel: "self"`, `shopkeeper: null`. The shopper needs enough main wallet balance to cover the charge themselves (submit a manual payment and wait for admin approval first).
+The category-based company rate is debited from the caller's own main wallet
+(for example, `petrol_diesel` is 0.5%; `car`, `bike`, and `property` are 1%;
+other categories use their configured company rate). The full purchase amount
+is applied to the caller's active token pool, which may unlock token levels.
+The resulting purchase has `channel: "self"`, `shopper` set to the caller, and
+`shopkeeper: null`. The caller needs enough main wallet balance to cover the
+company charge.
 
-Errors: `400` if the shopper has no active token yet (activate one first), `400` if their wallet can't cover the 1% (top up), `422` if `category` isn't one of the three allowed values.
+Errors: `400` if the caller has no active token yet (activate one first) or
+their wallet can't cover the company charge; `403` if the account role is not
+allowed; `422` if `category` is not supported or `amount` is not positive.
 
 ### `GET /purchases/me` 🔒
 
@@ -640,7 +649,7 @@ Hard-deletes the user and their wallet record. `400` if an admin tries to delete
 | POST | `/tokens/activate` | Yes (shopper) | Pay Rs 1,000, get first token and Rs 21,000 lottery-balance bonus (levels 1–6 unlocked) |
 | GET | `/tokens/me` | Yes | List my tokens |
 | POST | `/purchases` | Yes (shopkeeper) | Record a shop sale, or a dealer-submitted property/car/bike deal |
-| POST | `/purchases/self` | Yes (shopper) | Record my own property/car/bike deal (self-automated, no dealer) |
+| POST | `/purchases/self` | Yes (shopper, shopkeeper, or legacy user role) | Record a Self-Service Saving purchase against my own active token |
 | GET | `/purchases/me` | Yes | List my purchases (as shopper or shopkeeper) |
 | GET | `/purchases/stats` | Yes | Get purchase totals grouped by category and channel |
 | GET | `/purchases/history` | Yes | Get paginated purchase history, optionally by category |

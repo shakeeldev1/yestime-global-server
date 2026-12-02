@@ -104,10 +104,12 @@ the current account state.
    balance and validation requirements. Registering the first shop may
    automatically change `user.role` to `shopkeeper`; refresh the profile with
    `GET /api/auth/me` after registration before updating the app's active mode.
-4. As a shopper, the user can use shopper-only flows such as
-   `POST /api/purchases/self`. As a shopkeeper, the user can record sales via
-   `POST /api/purchases`. Switching modes changes which role-gated operations
-   are authorized; it does not erase the other mode's data.
+4. A shopper or shopkeeper can record a Self-Service Saving purchase with
+   `POST /api/purchases/self`; it supports the same categories as
+   `POST /api/purchases` and applies each category's configured company rate to
+   the caller's main wallet. The full purchase amount contributes to the
+   caller's active token. A shopkeeper can also record shop sales via
+   `POST /api/purchases`. Switching modes does not erase the other mode's data.
 5. Existing shop endpoints such as `GET /api/shopkeepers/mine` continue to
    return the authenticated owner's shops. Preserve these in the UI when
    switching modes.

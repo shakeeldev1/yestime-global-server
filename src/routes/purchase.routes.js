@@ -20,7 +20,7 @@ router.post('/', authenticate, authorize('shopkeeper'), recordPurchaseValidator,
 router.post(
   '/self',
   authenticate,
-  authorize('shopper'),
+  authorize('shopper', 'shopkeeper', 'user'),
   recordSelfPurchaseValidator,
   validate,
   recordSelfPurchase
