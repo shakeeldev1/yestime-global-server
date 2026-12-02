@@ -157,12 +157,26 @@ Response `200`: `{ "statusCode": 200, "data": null, "message": "Logged out succe
 
 ### `GET /auth/me` 🔒
 
-Requires authentication. Returns the current user's profile.
+Requires authentication. Returns the current user's profile and the roles they
+may switch to. Regular shoppers can switch to shopkeeper mode after registering
+a shop; existing shopkeepers can switch between both modes.
 
 Response `200`:
 ```json
-{ "statusCode": 200, "data": { "user": { "_id": "...", "name": "...", "email": "...", "role": "user", "createdAt": "...", "updatedAt": "..." } }, "message": "Profile fetched successfully", "success": true }
+{ "statusCode": 200, "data": { "user": { "_id": "...", "name": "...", "email": "...", "role": "shopper", "createdAt": "...", "updatedAt": "..." }, "availableRoles": ["shopper", "shopkeeper"] }, "message": "Profile fetched successfully", "success": true }
 ```
+
+### `POST /auth/switch-role` 🔒
+
+Switches the authenticated account's active mode between `shopper` and
+`shopkeeper`. Send `{ "role": "shopper" }` or
+`{ "role": "shopkeeper" }`. Switching to shopkeeper mode requires the account
+to have shopkeeper access (for example, a registered shop or a shopkeeper
+signup). Admin and staff accounts cannot use this endpoint.
+
+The response contains the updated `user`, `availableRoles`, and a fresh
+`accessToken`. The refresh token is not changed. Shop/business data is retained
+when switching to shopper mode.
 
 ### `PATCH /auth/me` 🔒
 
@@ -616,6 +630,7 @@ Hard-deletes the user and their wallet record. `400` if an admin tries to delete
 | POST | `/auth/reset-password` | No | Verify OTP, set new password |
 | POST | `/auth/logout` | Yes | Revoke refresh token, clear cookies |
 | GET | `/auth/me` | Yes | Get current user's profile |
+| POST | `/auth/switch-role` | Yes | Switch active shopper/shopkeeper mode |
 | PATCH | `/auth/me` | Yes | Edit current user's profile |
 | POST | `/auth/change-password` | Yes | Change password and revoke sessions |
 | PATCH | `/shopkeepers/:shopId` | Yes (owner) | Update shop details and optionally upload a new image |

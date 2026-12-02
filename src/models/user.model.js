@@ -26,6 +26,10 @@ const userSchema = new mongoose.Schema(
       enum: ['shopper', 'shopkeeper', 'staff', 'admin'],
       default: 'shopper',
     },
+    shopkeeperEnabled: {
+      type: Boolean,
+      default: false,
+    },
     businessType: {
       type: String,
       enum: ['shop', 'property', 'car', 'bike', null],

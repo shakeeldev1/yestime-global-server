@@ -7,6 +7,7 @@ const {
   logout,
   refreshToken,
   myProfile,
+  switchRole,
   updateProfile,
   changePassword,
   forgotPassword,
@@ -23,6 +24,7 @@ const {
   setPasswordWithTokenValidator,
   updateProfileValidator,
   changePasswordValidator,
+  switchRoleValidator,
 } = require('../validators/auth.validator');
 const validate = require('../middlewares/validate.middleware');
 const { authenticate } = require('../middlewares/auth.middleware');
@@ -42,6 +44,7 @@ router.post('/set-password-with-token', setPasswordWithTokenValidator, validate,
 
 router.post('/logout', authenticate, logout);
 router.get('/me', authenticate, myProfile);
+router.post('/switch-role', authenticate, switchRoleValidator, validate, switchRole);
 router.patch('/me', authenticate, updateProfileValidator, validate, updateProfile);
 router.post('/change-password', authenticate, changePasswordValidator, validate, changePassword);
 

@@ -88,6 +88,12 @@ const changePasswordValidator = [
   body('newPassword').isLength({ min: 6 }).withMessage('newPassword must be at least 6 characters long'),
 ];
 
+const switchRoleValidator = [
+  body('role')
+    .isIn(['shopper', 'shopkeeper'])
+    .withMessage('Role must be shopper or shopkeeper'),
+];
+
 module.exports = {
   signupValidator,
   loginValidator,
@@ -98,4 +104,5 @@ module.exports = {
   setPasswordWithTokenValidator,
   updateProfileValidator,
   changePasswordValidator,
+  switchRoleValidator,
 };

@@ -51,6 +51,18 @@ const issueAndSendOtp = async (user, purpose) => {
   await sendOtpEmail({ to: user.email, name: user.name, otp, purpose });
 };
 
+const getAvailableRoles = async (user) => {
+  if (user.role === 'staff' || user.role === 'admin') return [user.role];
+  if (user.role === 'shopkeeper') return ['shopper', 'shopkeeper'];
+
+  const canBeShopkeeper =
+    user.shopkeeperEnabled ||
+    Boolean(user.businessType) ||
+    Boolean(await Shop.exists({ owner: user._id }));
+
+  return canBeShopkeeper ? ['shopper', 'shopkeeper'] : ['shopper'];
+};
+
 // POST /api/auth/signup
 const signup = asyncHandler(async (req, res) => {
   const { name, email, password, role, businessType } = req.body;
@@ -79,6 +91,7 @@ const signup = asyncHandler(async (req, res) => {
     email,
     password,
     role: role || 'shopper',
+    shopkeeperEnabled: role === 'shopkeeper',
     businessType: role === 'shopkeeper' ? businessType : null,
     referredByStaff: referringStaff?._id || null,
   });
@@ -217,11 +230,43 @@ const myProfile = asyncHandler(async (req, res) => {
     .select('commissionRate businessCategories')
     .lean();
   const user = req.user.toObject();
+  const availableRoles = await getAvailableRoles(req.user);
   if (primaryShop) {
     user.taxRate = primaryShop.commissionRate ?? getCompanyRate(primaryShop.businessCategories?.[0]);
   }
 
-  res.status(200).json(new ApiResponse(200, { user }, 'Profile fetched successfully'));
+  res.status(200).json(new ApiResponse(200, { user, availableRoles }, 'Profile fetched successfully'));
+});
+
+// POST /api/auth/switch-role
+const switchRole = asyncHandler(async (req, res) => {
+  const user = req.user;
+  const { role } = req.body;
+
+  if (user.role !== 'shopper' && user.role !== 'shopkeeper') {
+    throw new ApiError(403, 'Only shopper and shopkeeper accounts can switch roles');
+  }
+
+  if (role === 'shopkeeper' && !(await getAvailableRoles(user)).includes('shopkeeper')) {
+    throw new ApiError(403, 'Register a shop before switching to shopkeeper mode');
+  }
+
+  if (user.role === 'shopkeeper' && role === 'shopper') {
+    user.shopkeeperEnabled = true;
+  }
+  user.role = role;
+  await user.save();
+
+  const accessToken = generateAccessToken({ sub: user._id.toString(), role: user.role });
+  res.cookie('accessToken', accessToken, {
+    ...cookieBaseOptions,
+    maxAge: ms(env.JWT_ACCESS_EXPIRES_IN),
+  });
+
+  const availableRoles = await getAvailableRoles(user);
+  res.status(200).json(
+    new ApiResponse(200, { user, availableRoles, accessToken }, 'Role switched successfully')
+  );
 });
 
 // PATCH /api/auth/me
@@ -347,6 +392,7 @@ module.exports = {
   logout,
   refreshToken,
   myProfile,
+  switchRole,
   updateProfile,
   changePassword,
   forgotPassword,

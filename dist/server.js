@@ -147,6 +147,10 @@ var require_user_model = __commonJS({
           enum: ["shopper", "shopkeeper", "staff", "admin"],
           default: "shopper"
         },
+        shopkeeperEnabled: {
+          type: Boolean,
+          default: false
+        },
         businessType: {
           type: String,
           enum: ["shop", "property", "car", "bike", null],
@@ -654,6 +658,12 @@ var require_auth_controller = __commonJS({
       await user.save({ validateBeforeSave: false });
       await sendOtpEmail({ to: user.email, name: user.name, otp, purpose });
     };
+    var getAvailableRoles = async (user) => {
+      if (user.role === "staff" || user.role === "admin") return [user.role];
+      if (user.role === "shopkeeper") return ["shopper", "shopkeeper"];
+      const canBeShopkeeper = user.shopkeeperEnabled || Boolean(user.businessType) || Boolean(await Shop.exists({ owner: user._id }));
+      return canBeShopkeeper ? ["shopper", "shopkeeper"] : ["shopper"];
+    };
     var signup = asyncHandler(async (req, res) => {
       const { name, email, password, role, businessType } = req.body;
       const existingUser = await User.findOne({ email });
@@ -678,6 +688,7 @@ var require_auth_controller = __commonJS({
         email,
         password,
         role: role || "shopper",
+        shopkeeperEnabled: role === "shopkeeper",
         businessType: role === "shopkeeper" ? businessType : null,
         referredByStaff: referringStaff?._id || null
       });
@@ -772,10 +783,35 @@ var require_auth_controller = __commonJS({
     var myProfile = asyncHandler(async (req, res) => {
       const primaryShop = await Shop.findOne({ owner: req.user._id }).sort({ createdAt: 1, _id: 1 }).select("commissionRate businessCategories").lean();
       const user = req.user.toObject();
+      const availableRoles = await getAvailableRoles(req.user);
       if (primaryShop) {
         user.taxRate = primaryShop.commissionRate ?? getCompanyRate(primaryShop.businessCategories?.[0]);
       }
-      res.status(200).json(new ApiResponse(200, { user }, "Profile fetched successfully"));
+      res.status(200).json(new ApiResponse(200, { user, availableRoles }, "Profile fetched successfully"));
+    });
+    var switchRole = asyncHandler(async (req, res) => {
+      const user = req.user;
+      const { role } = req.body;
+      if (user.role !== "shopper" && user.role !== "shopkeeper") {
+        throw new ApiError(403, "Only shopper and shopkeeper accounts can switch roles");
+      }
+      if (role === "shopkeeper" && !(await getAvailableRoles(user)).includes("shopkeeper")) {
+        throw new ApiError(403, "Register a shop before switching to shopkeeper mode");
+      }
+      if (user.role === "shopkeeper" && role === "shopper") {
+        user.shopkeeperEnabled = true;
+      }
+      user.role = role;
+      await user.save();
+      const accessToken = generateAccessToken({ sub: user._id.toString(), role: user.role });
+      res.cookie("accessToken", accessToken, {
+        ...cookieBaseOptions,
+        maxAge: ms(env2.JWT_ACCESS_EXPIRES_IN)
+      });
+      const availableRoles = await getAvailableRoles(user);
+      res.status(200).json(
+        new ApiResponse(200, { user, availableRoles, accessToken }, "Role switched successfully")
+      );
     });
     var updateProfile = asyncHandler(async (req, res) => {
       const user = req.user;
@@ -870,6 +906,7 @@ var require_auth_controller = __commonJS({
       logout,
       refreshToken,
       myProfile,
+      switchRole,
       updateProfile,
       changePassword,
       forgotPassword,
@@ -993,6 +1030,9 @@ var require_auth_validator = __commonJS({
       body("currentPassword").notEmpty().withMessage("currentPassword is required"),
       body("newPassword").isLength({ min: 6 }).withMessage("newPassword must be at least 6 characters long")
     ];
+    var switchRoleValidator = [
+      body("role").isIn(["shopper", "shopkeeper"]).withMessage("Role must be shopper or shopkeeper")
+    ];
     module2.exports = {
       signupValidator,
       loginValidator,
@@ -1002,7 +1042,8 @@ var require_auth_validator = __commonJS({
       resetPasswordValidator,
       setPasswordWithTokenValidator,
       updateProfileValidator,
-      changePasswordValidator
+      changePasswordValidator,
+      switchRoleValidator
     };
   }
 });
@@ -1076,6 +1117,7 @@ var require_auth_routes = __commonJS({
       logout,
       refreshToken,
       myProfile,
+      switchRole,
       updateProfile,
       changePassword,
       forgotPassword,
@@ -1091,7 +1133,8 @@ var require_auth_routes = __commonJS({
       resetPasswordValidator,
       setPasswordWithTokenValidator,
       updateProfileValidator,
-      changePasswordValidator
+      changePasswordValidator,
+      switchRoleValidator
     } = require_auth_validator();
     var validate = require_validate_middleware();
     var { authenticate } = require_auth_middleware();
@@ -1106,6 +1149,7 @@ var require_auth_routes = __commonJS({
     router.post("/set-password-with-token", setPasswordWithTokenValidator, validate, setPasswordWithToken);
     router.post("/logout", authenticate, logout);
     router.get("/me", authenticate, myProfile);
+    router.post("/switch-role", authenticate, switchRoleValidator, validate, switchRole);
     router.patch("/me", authenticate, updateProfileValidator, validate, updateProfile);
     router.post("/change-password", authenticate, changePasswordValidator, validate, changePassword);
     module2.exports = router;
