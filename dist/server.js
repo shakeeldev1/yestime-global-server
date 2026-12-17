@@ -2125,7 +2125,6 @@ var require_payment_controller = __commonJS({
           {
             provider: "easypaisa",
             accountNumber: "03068509086",
-            accountName: "\u0627\u0645\u0627\u0646\u062A \u0639\u0644\u06CC",
             note: "Send the payment, then submit the transaction reference and screenshot for review."
           },
           "Manual payment instructions fetched successfully"
