@@ -14,7 +14,6 @@ const paymentInstructions = asyncHandler(async (_req, res) => {
       {
         provider: 'easypaisa',
         accountNumber: '03068509086',
-        accountName: 'امانت علی',
         note: 'Send the payment, then submit the transaction reference and screenshot for review.',
       },
       'Manual payment instructions fetched successfully'

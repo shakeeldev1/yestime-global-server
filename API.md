@@ -455,8 +455,8 @@ records associated with that user.
 
 ### `GET /wallet/payment-instructions` 🔒
 
-Returns the current manual deposit account: EasyPaisa `03068509086`, account
-name `امانت علی`. The user should transfer funds first, then submit the proof.
+Returns the current manual deposit account: EasyPaisa `03068509086`. The user
+should transfer funds first, then submit the proof.
 
 ### `POST /wallet/payments` 🔒
 
